@@ -1,0 +1,1089 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DocForge – AI Document Formatter</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=Lora:ital,wght@0,400;0,500;1,400&family=JetBrains+Mono:wght@300;400&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+
+:root{
+  --bg:#0a0a0f;
+  --bg2:#111118;
+  --bg3:#1a1a26;
+  --bg4:#22222f;
+  --border:rgba(255,255,255,0.07);
+  --border2:rgba(255,255,255,0.13);
+  --text:#e8e6f0;
+  --text2:#9e9bb5;
+  --text3:#5a576e;
+  --accent:#7c6af7;
+  --accent2:#a594ff;
+  --accent3:#c4b8ff;
+  --green:#3ecf8e;
+  --amber:#f5a623;
+  --red:#ff6b6b;
+}
+
+html{scroll-behavior:smooth;}
+
+body{
+  font-family:'Syne',sans-serif;
+  background:var(--bg);
+  color:var(--text);
+  min-height:100vh;
+  overflow-x:hidden;
+}
+
+body::before{
+  content:'';
+  position:fixed;inset:0;
+  background-image:
+    linear-gradient(rgba(124,106,247,0.03) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(124,106,247,0.03) 1px,transparent 1px);
+  background-size:40px 40px;
+  pointer-events:none;
+  z-index:0;
+}
+
+/* ── HEADER ── */
+.header{
+  position:relative;z-index:10;
+  padding:20px 40px;
+  display:flex;align-items:center;justify-content:space-between;gap:16px;
+  border-bottom:1px solid var(--border);
+  backdrop-filter:blur(12px);
+  background:rgba(10,10,15,0.85);
+}
+@media(max-width:600px){.header{padding:16px 20px;}}
+.logo{font-size:22px;font-weight:800;letter-spacing:-0.5px;color:var(--text);}
+.logo span{color:var(--accent2);}
+.badge{
+  display:flex;align-items:center;gap:6px;
+  background:rgba(124,106,247,0.12);
+  border:1px solid rgba(124,106,247,0.3);
+  border-radius:20px;padding:5px 14px;
+  font-size:12px;color:var(--accent3);font-weight:500;letter-spacing:0.04em;
+}
+.dot-live{
+  width:7px;height:7px;border-radius:50%;background:var(--green);
+  animation:pulse-live 2s ease-in-out infinite;
+}
+@keyframes pulse-live{
+  0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(62,207,142,0.5);}
+  50%{opacity:0.8;box-shadow:0 0 0 5px rgba(62,207,142,0);}
+}
+
+/* ── HERO ── */
+.hero{
+  position:relative;z-index:5;
+  text-align:center;padding:60px 24px 44px;
+}
+.eyebrow{font-size:11px;letter-spacing:0.2em;text-transform:uppercase;color:var(--accent2);margin-bottom:14px;font-weight:500;}
+.hero h1{
+  font-size:clamp(30px,5vw,52px);font-weight:800;line-height:1.1;
+  letter-spacing:-1.5px;color:var(--text);margin-bottom:14px;
+}
+.hero h1 em{font-style:italic;font-family:'Lora',serif;color:var(--accent2);}
+.hero p{font-size:16px;color:var(--text2);max-width:500px;margin:0 auto 36px;line-height:1.7;font-weight:400;}
+
+/* ── WORKSPACE ── */
+.workspace{position:relative;z-index:5;max-width:860px;margin:0 auto;padding:0 20px 80px;}
+
+/* ── CARD ── */
+.card{
+  background:var(--bg2);border:1px solid var(--border);
+  border-radius:18px;overflow:hidden;margin-bottom:14px;
+  transition:border-color 0.3s;
+}
+.card:focus-within{border-color:rgba(124,106,247,0.4);}
+.card-top{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:13px 18px;border-bottom:1px solid var(--border);
+  background:rgba(255,255,255,0.02);
+}
+.clabel{
+  font-size:11px;letter-spacing:0.1em;text-transform:uppercase;
+  color:var(--text3);font-weight:600;display:flex;align-items:center;gap:7px;
+}
+.clabel-icon{
+  width:18px;height:18px;border-radius:5px;
+  background:rgba(124,106,247,0.2);
+  display:flex;align-items:center;justify-content:center;font-size:10px;
+}
+
+/* CHAR COUNTER */
+.char-wrap{display:flex;align-items:center;gap:8px;}
+.cbar-bg{width:80px;height:4px;background:var(--bg4);border-radius:2px;overflow:hidden;}
+.cbar-fill{height:100%;border-radius:2px;background:var(--green);transition:width 0.3s,background 0.3s;width:0%;}
+.cnum{font-size:11px;color:var(--text3);font-family:'JetBrains Mono',monospace;min-width:72px;text-align:right;}
+
+/* TEXTAREA */
+.rawtxt{
+  width:100%;min-height:210px;max-height:320px;
+  padding:18px;background:transparent;border:none;outline:none;
+  color:var(--text);font-family:'JetBrains Mono',monospace;
+  font-size:13.5px;line-height:1.85;resize:vertical;
+  caret-color:var(--accent2);
+}
+.rawtxt::placeholder{color:var(--text3);font-style:italic;}
+
+/* LIMIT WARNING */
+.limitwarn{
+  display:none;padding:10px 18px;
+  background:rgba(245,166,35,0.08);border-top:1px solid rgba(245,166,35,0.2);
+  font-size:12px;color:var(--amber);font-weight:500;
+  align-items:center;gap:6px;
+}
+
+/* CONTROLS ROW */
+.ctrls{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px;}
+.sel{
+  flex:1;min-width:140px;padding:11px 14px;
+  background:var(--bg2);border:1px solid var(--border);border-radius:12px;
+  color:var(--text2);font-family:'Syne',sans-serif;font-size:13px;
+  outline:none;cursor:pointer;transition:border-color 0.2s;
+  appearance:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%235a576e' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 12px center;padding-right:32px;
+}
+.sel:focus{border-color:rgba(124,106,247,0.5);color:var(--text);}
+
+.btn-primary{
+  padding:13px 26px;background:var(--accent);border:none;border-radius:12px;
+  color:#fff;font-family:'Syne',sans-serif;font-size:14px;font-weight:700;
+  cursor:pointer;transition:all 0.2s;display:flex;align-items:center;gap:7px;
+  white-space:nowrap;letter-spacing:0.02em;position:relative;overflow:hidden;
+}
+.btn-primary::after{content:'';position:absolute;inset:0;background:rgba(255,255,255,0);transition:background 0.2s;}
+.btn-primary:hover::after{background:rgba(255,255,255,0.08);}
+.btn-primary:active{transform:scale(0.98);}
+.btn-primary:disabled{background:var(--bg4);color:var(--text3);cursor:not-allowed;}
+.btn-primary:disabled::after{display:none;}
+
+.btn-ghost{
+  padding:11px 16px;background:transparent;
+  border:1px solid var(--border2);border-radius:12px;
+  color:var(--text2);font-family:'Syne',sans-serif;font-size:13px;font-weight:500;
+  cursor:pointer;transition:all 0.2s;
+}
+.btn-ghost:hover{border-color:rgba(124,106,247,0.4);color:var(--accent3);}
+
+.footnote{font-size:12px;color:var(--text3);text-align:center;margin-top:-6px;}
+
+/* ═══════════════════════════════════════
+   LOADING OVERLAY
+═══════════════════════════════════════ */
+#loading-overlay{
+  display:none;position:fixed;inset:0;z-index:100;
+  background:var(--bg);
+  flex-direction:column;align-items:center;justify-content:center;
+  padding:32px 20px;
+}
+#loading-overlay.active{display:flex;}
+
+/* ORB */
+.orb-wrap{position:relative;width:110px;height:110px;margin-bottom:32px;flex-shrink:0;}
+.orb{
+  width:110px;height:110px;border-radius:50%;
+  background:radial-gradient(circle at 35% 35%,#b4a8ff,#6050e8 55%,#2a1a8a);
+  animation:orb-breathe 3s ease-in-out infinite;
+  position:relative;z-index:2;
+}
+.orb-ring{
+  position:absolute;inset:-13px;border-radius:50%;
+  border:1.5px solid rgba(124,106,247,0.35);
+  animation:ring-spin 4s linear infinite;
+}
+.orb-ring::after{
+  content:'';position:absolute;top:-3px;left:50%;
+  width:6px;height:6px;border-radius:50%;
+  background:var(--accent2);transform:translateX(-50%);
+}
+.orb-ring2{
+  position:absolute;inset:-26px;border-radius:50%;
+  border:1px solid rgba(124,106,247,0.15);
+  animation:ring-spin 7s linear infinite reverse;
+}
+.orb-glow{
+  position:absolute;inset:-20px;border-radius:50%;
+  background:radial-gradient(circle,rgba(124,106,247,0.3) 0%,transparent 70%);
+  animation:orb-breathe 3s ease-in-out infinite;z-index:1;
+}
+@keyframes orb-breathe{0%,100%{transform:scale(1);}50%{transform:scale(1.07);}}
+@keyframes ring-spin{to{transform:rotate(360deg);}}
+
+/* STATUS TEXT */
+.load-status{
+  font-size:15px;font-weight:600;color:var(--text);
+  margin-bottom:5px;min-height:22px;text-align:center;letter-spacing:-0.2px;
+  transition:color 0.3s;
+}
+.load-sub{font-size:13px;color:var(--text3);margin-bottom:28px;text-align:center;}
+
+/* PROGRESS */
+.prog-wrap{width:min(460px,88vw);margin-bottom:26px;}
+.prog-track{height:3px;background:var(--bg4);border-radius:2px;overflow:hidden;margin-bottom:7px;}
+.prog-fill{
+  height:100%;border-radius:2px;
+  background:linear-gradient(90deg,var(--accent),var(--accent2));
+  width:0%;transition:width 0.5s cubic-bezier(0.4,0,0.2,1);
+}
+.prog-label{font-size:11px;color:var(--text3);font-family:'JetBrains Mono',monospace;text-align:right;}
+
+/* CODE STREAM */
+.stream-wrap{
+  width:min(620px,92vw);
+  background:var(--bg2);border:1px solid var(--border);
+  border-radius:14px;overflow:hidden;
+}
+.stream-top{
+  display:flex;align-items:center;gap:7px;
+  padding:10px 16px;border-bottom:1px solid var(--border);
+  background:rgba(255,255,255,0.02);
+}
+.mac-dot{width:10px;height:10px;border-radius:50%;}
+.mac-dot.r{background:#ff5f57;} .mac-dot.y{background:#febc2e;} .mac-dot.g{background:#28c840;}
+.stream-title{font-size:11px;color:var(--text3);font-family:'JetBrains Mono',monospace;margin-left:4px;letter-spacing:0.04em;}
+
+.stream-body{
+  padding:12px 16px;height:162px;overflow:hidden;position:relative;
+  font-family:'JetBrains Mono',monospace;font-size:12px;line-height:1.7;color:var(--text2);
+}
+.stream-body::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:36px;
+  background:linear-gradient(var(--bg2),transparent);z-index:2;pointer-events:none;
+}
+#code-lines{
+  position:absolute;bottom:12px;left:16px;right:16px;
+  display:flex;flex-direction:column;gap:0;
+}
+.cline{
+  display:flex;gap:10px;padding:1px 0;
+  opacity:0;transform:translateY(5px);
+  animation:line-in 0.2s forwards;
+  white-space:pre;overflow:hidden;text-overflow:ellipsis;
+}
+@keyframes line-in{to{opacity:1;transform:translateY(0);}}
+.ln{color:var(--text3);min-width:22px;text-align:right;user-select:none;flex-shrink:0;}
+.lc{} .lc.tag{color:#ef9f7a;} .lc.attr{color:#a8d9a0;} .lc.val{color:#7ec8e3;} .lc.str{color:#c4b8ff;} .lc.cm{color:var(--text3);font-style:italic;}
+.cursor{display:inline-block;width:2px;height:13px;background:var(--accent2);animation:blink 1s step-end infinite;vertical-align:middle;margin-left:2px;}
+@keyframes blink{0%,100%{opacity:1;}50%{opacity:0;}}
+
+/* STEP PILLS */
+.steps-row{display:flex;gap:6px;margin-top:18px;flex-wrap:wrap;justify-content:center;max-width:min(500px,90vw);}
+.spill{
+  display:flex;align-items:center;gap:5px;padding:5px 12px;border-radius:20px;
+  font-size:11px;font-weight:500;background:var(--bg3);border:1px solid var(--border);color:var(--text3);
+  transition:all 0.4s;
+}
+.spill.active{background:rgba(124,106,247,0.15);border-color:rgba(124,106,247,0.4);color:var(--accent3);}
+.spill.done{background:rgba(62,207,142,0.1);border-color:rgba(62,207,142,0.3);color:var(--green);}
+
+/* ERROR PANEL */
+#err-panel{
+  display:none;margin-top:26px;
+  width:min(560px,90vw);
+  background:rgba(255,107,107,0.08);
+  border:1px solid rgba(255,107,107,0.3);
+  border-radius:14px;padding:20px 22px;text-align:center;
+}
+#err-title{font-size:15px;font-weight:700;color:#ff9a9a;margin-bottom:6px;}
+#err-msg{font-size:12px;color:var(--text3);font-family:'JetBrains Mono',monospace;margin-bottom:16px;word-break:break-all;line-height:1.6;}
+.err-btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;}
+.btn-retry{padding:10px 22px;background:var(--accent);border:none;border-radius:10px;color:#fff;font-family:'Syne',sans-serif;font-size:13px;font-weight:600;cursor:pointer;}
+.btn-back{padding:10px 22px;background:transparent;border:1px solid var(--border2);border-radius:10px;color:var(--text2);font-family:'Syne',sans-serif;font-size:13px;font-weight:500;cursor:pointer;}
+.btn-back:hover{border-color:rgba(124,106,247,0.4);color:var(--accent3);}
+
+/* ═══════════════════════════════════════
+   SUCCESS OVERLAY
+═══════════════════════════════════════ */
+#success-overlay{
+  display:none;position:fixed;inset:0;z-index:100;
+  background:var(--bg);
+  flex-direction:column;align-items:center;justify-content:center;
+  padding:32px 20px;text-align:center;
+}
+#success-overlay.active{display:flex;}
+
+.success-check{
+  width:76px;height:76px;border-radius:50%;
+  background:rgba(62,207,142,0.12);border:2px solid rgba(62,207,142,0.4);
+  display:flex;align-items:center;justify-content:center;font-size:30px;
+  margin-bottom:24px;
+  animation:pop-in 0.5s cubic-bezier(0.34,1.56,0.64,1) forwards;
+}
+@keyframes pop-in{from{transform:scale(0);opacity:0;}to{transform:scale(1);opacity:1;}}
+.succ-title{font-size:28px;font-weight:800;letter-spacing:-0.5px;color:var(--text);margin-bottom:9px;}
+.succ-sub{font-size:15px;color:var(--text2);margin-bottom:30px;max-width:360px;line-height:1.6;}
+
+/* MINI PREVIEW CARD */
+.prev-mini{
+  width:min(360px,88vw);background:var(--bg2);border:1px solid var(--border);
+  border-radius:14px;padding:18px 22px;margin-bottom:28px;text-align:left;
+  max-height:170px;overflow:hidden;position:relative;
+}
+.prev-mini::after{content:'';position:absolute;bottom:0;left:0;right:0;height:55px;background:linear-gradient(transparent,var(--bg2));border-radius:0 0 14px 14px;}
+.pm-tag{font-size:10px;letter-spacing:0.14em;text-transform:uppercase;color:var(--accent);font-weight:600;margin-bottom:6px;}
+.pm-title{font-size:16px;font-weight:700;color:var(--text);margin-bottom:5px;}
+.pm-meta{font-size:11px;color:var(--text3);margin-bottom:12px;font-family:'JetBrains Mono',monospace;}
+.pm-line{height:7px;border-radius:4px;background:var(--bg4);margin-bottom:7px;}
+
+/* DOWNLOAD BTN */
+.btn-dl{
+  padding:15px 38px;
+  background:linear-gradient(135deg,#3ecf8e 0%,#2baa72 100%);
+  border:none;border-radius:14px;color:#fff;
+  font-family:'Syne',sans-serif;font-size:16px;font-weight:700;
+  cursor:pointer;transition:all 0.2s;display:flex;align-items:center;gap:9px;
+  letter-spacing:-0.2px;box-shadow:0 8px 28px rgba(62,207,142,0.3);
+  animation:btn-float 3s ease-in-out infinite;margin-bottom:14px;
+}
+@keyframes btn-float{0%,100%{transform:translateY(0);}50%{transform:translateY(-4px);}}
+.btn-dl:hover{transform:scale(1.03)!important;box-shadow:0 12px 36px rgba(62,207,142,0.4);animation:none;}
+.btn-dl:active{transform:scale(0.98)!important;}
+.btn-dl:disabled{background:var(--bg4);color:var(--text3);cursor:not-allowed;animation:none;box-shadow:none;}
+
+.btn-again{
+  padding:10px 22px;background:transparent;border:1px solid var(--border2);
+  border-radius:12px;color:var(--text2);font-family:'Syne',sans-serif;
+  font-size:13px;font-weight:500;cursor:pointer;transition:all 0.2s;
+}
+.btn-again:hover{border-color:rgba(124,106,247,0.4);color:var(--accent3);}
+
+/* CONFETTI */
+.confetto{position:fixed;pointer-events:none;z-index:200;border-radius:2px;animation:fall linear forwards;}
+@keyframes fall{0%{transform:translateY(-20px) rotate(0deg);opacity:1;}100%{transform:translateY(100vh) rotate(720deg);opacity:0;}}
+
+/* HIDDEN PDF SOURCE */
+#pdf-source{display:none;}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="header">
+  <div class="logo">Doc<span>Forge</span></div>
+  <div class="badge"><div class="dot-live"></div>Gemini 2.5 Flash</div>
+</header>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="eyebrow">✦ Document Intelligence</div>
+  <h1>Paste messy text.<br><em>Get a perfect PDF.</em></h1>
+  <p>Drop in raw notes, roadmaps, or tables — AI structures, formats, and exports a polished document in seconds.</p>
+</section>
+
+<!-- WORKSPACE -->
+<div class="workspace">
+
+  <div class="card" id="input-card">
+    <div class="card-top">
+      <div class="clabel"><div class="clabel-icon">✏</div>Your Raw Text</div>
+      <div class="char-wrap">
+        <div class="cbar-bg"><div class="cbar-fill" id="cfill"></div></div>
+        <div class="cnum" id="cnum">0 / 4000</div>
+      </div>
+    </div>
+    <textarea id="raw-input" class="rawtxt" maxlength="4000"
+      placeholder="Paste your unformatted text here...&#10;&#10;Example:&#10;week1: arrays, 2 pointer, binary search&#10;Resources: Striver, LeetCode&#10;Table:&#10;Topic   Difficulty   Days&#10;Arrays  Easy         2&#10;DP      Hard         10&#10;&#10;Notes: practice daily, mock interviews weekly"
+      oninput="onInput()"></textarea>
+    <div class="limitwarn" id="lwarn">⚠️ Approaching 4,000 character limit — content will be preserved up to this point.</div>
+  </div>
+
+  <div class="ctrls">
+    <button class="btn-ghost" onclick="loadExample()">📋 Example</button>
+    <select class="sel" id="theme-sel">
+      <option value="elegant">✦ Elegant (Default)</option>
+      <option value="corporate">🏢 Corporate</option>
+      <option value="minimal">⬜ Minimal</option>
+      <option value="warm">🌿 Warm</option>
+    </select>
+    <button class="btn-primary" id="fmt-btn" onclick="startFormat()" disabled>
+      <span>✨</span> Format Document
+    </button>
+  </div>
+
+  <p class="footnote">Uses Gemini 2.5 Flash · Free tier (1M tokens/day) · No login required</p>
+</div>
+
+<!-- LOADING OVERLAY -->
+<div id="loading-overlay">
+  <div class="orb-wrap">
+    <div class="orb-glow"></div>
+    <div class="orb-ring2"></div>
+    <div class="orb-ring"></div>
+    <div class="orb"></div>
+  </div>
+
+  <div class="load-status" id="load-status">Initialising...</div>
+  <div class="load-sub" id="load-sub">This usually takes 10–20 seconds</div>
+
+  <div class="prog-wrap">
+    <div class="prog-track"><div class="prog-fill" id="prog-fill"></div></div>
+    <div class="prog-label" id="prog-label">0%</div>
+  </div>
+
+  <div class="stream-wrap" id="stream-wrap">
+    <div class="stream-top">
+      <div class="mac-dot r"></div><div class="mac-dot y"></div><div class="mac-dot g"></div>
+      <div class="stream-title">document.html — generating structure</div>
+    </div>
+    <div class="stream-body">
+      <div id="code-lines"></div>
+    </div>
+  </div>
+
+  <div class="steps-row">
+    <div class="spill" id="sp0"><span>🔍</span> Reading</div>
+    <div class="spill" id="sp1"><span>🧠</span> AI Analysis</div>
+    <div class="spill" id="sp2"><span>🏗️</span> Structuring</div>
+    <div class="spill" id="sp3"><span>🎨</span> Styling</div>
+    <div class="spill" id="sp4"><span>📄</span> PDF Render</div>
+  </div>
+
+  <div id="err-panel">
+    <div style="font-size:22px;margin-bottom:8px;">⚠️</div>
+    <div id="err-title">Something went wrong</div>
+    <div id="err-msg"></div>
+    <div class="err-btns">
+      <button class="btn-retry" onclick="retryFormat()">↺ Retry</button>
+      <button class="btn-back" onclick="dismissErr()">← Go back</button>
+    </div>
+  </div>
+</div>
+
+<!-- SUCCESS OVERLAY -->
+<div id="success-overlay">
+  <div class="success-check">✓</div>
+  <div class="succ-title">Your document is ready.</div>
+  <div class="succ-sub" id="succ-sub">Formatted and ready to download.</div>
+
+  <div class="prev-mini">
+    <div class="pm-tag" id="pm-tag">DOCUMENT</div>
+    <div class="pm-title" id="pm-title">Your Document</div>
+    <div class="pm-meta" id="pm-meta">—</div>
+    <div class="pm-line" style="width:92%"></div>
+    <div class="pm-line" style="width:70%"></div>
+    <div class="pm-line" style="width:82%"></div>
+  </div>
+
+  <button class="btn-dl" id="dl-btn" onclick="downloadPDF()">
+    <span>⬇</span> Download PDF
+  </button>
+  <button class="btn-again" onclick="restart()">← Format another document</button>
+</div>
+
+<!-- PDF render source (hidden) -->
+<div id="pdf-source"></div>
+
+<script>
+/* ══════════════════════════════════════════
+   CONFIG — replace YOUR_API_KEY_HERE in VSCode
+══════════════════════════════════════════ */
+const API_KEY = 'AQ.Ab8RN6KKYbgczFgD0vCcfFAo_0Wdk5TpliXryy-rS0V4MUn4sw';
+const MODEL   = 'gemini-2.5-flash-preview-05-20'; // or try: gemini-1.5-flash
+const ENDPOINT = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=${API_KEY}`;
+const CHAR_LIMIT = 4000;
+
+/* ══ STATE ══ */
+let docData    = null;
+let lastText   = '';
+let lineIdx    = 0;
+let lineTimer  = null;
+let progTimer  = null;
+
+/* ══ INPUT ══ */
+function onInput() {
+  const len = document.getElementById('raw-input').value.length;
+  const pct = Math.min((len / CHAR_LIMIT) * 100, 100);
+  document.getElementById('cnum').textContent = len.toLocaleString() + ' / ' + CHAR_LIMIT.toLocaleString();
+  const fill = document.getElementById('cfill');
+  fill.style.width = pct + '%';
+  fill.style.background = pct > 90 ? '#ff6b6b' : pct > 70 ? '#f5a623' : '#3ecf8e';
+  document.getElementById('lwarn').style.display = pct > 88 ? 'flex' : 'none';
+  document.getElementById('fmt-btn').disabled = len < 20;
+}
+
+function loadExample() {
+  document.getElementById('raw-input').value =
+`DSA Interview Preparation Roadmap 2024
+
+Week 1 Topics:
+- Arrays: basics, prefix sum, sliding window
+- Two Pointers: pair sum, remove duplicates
+- Binary Search: classic, rotated array, on answer
+- Sliding Window: max subarray, longest substring
+
+Resources:
+YouTube: Striver A2Z sheet (highly recommended)
+Practice: LeetCode, GeeksForGeeks
+Theory: CLRS book for algorithms
+
+Study Schedule Table:
+Topic          Difficulty   Days   Problems
+Arrays         Easy         2      25
+Two Pointers   Easy         1      15
+Binary Search  Medium       3      20
+Linked Lists   Medium       4      22
+Stacks/Queues  Medium       3      18
+Trees/BST      Medium       5      30
+Graphs         Hard         7      35
+DP             Hard         10     50
+
+Week 2 Plan:
+Linked lists (singly, doubly, circular)
+Stacks and queues implementation
+Recursion and backtracking basics
+Tree traversals (inorder, preorder, postorder)
+
+Important Rules:
+Solve minimum 2 problems every single day
+Revise weak topics every weekend
+Do a mock interview every 2 weeks
+Track progress in a spreadsheet`;
+  onInput();
+}
+
+/* ══ PROGRESS ══ */
+function setStep(i) {
+  for (let j = 0; j < 5; j++) {
+    const el = document.getElementById('sp' + j);
+    if (!el) continue;
+    el.className = 'spill' + (j < i ? ' done' : j === i ? ' active' : '');
+  }
+}
+
+function setProg(pct, status, sub) {
+  document.getElementById('prog-fill').style.width = pct + '%';
+  document.getElementById('prog-label').textContent = Math.round(pct) + '%';
+  if (status) document.getElementById('load-status').textContent = status;
+  if (sub !== undefined) document.getElementById('load-sub').textContent = sub;
+}
+
+function animProg(from, to, ms) {
+  if (progTimer) clearInterval(progTimer);
+  const steps = 80, step = (to - from) / steps, interval = ms / steps;
+  let cur = from;
+  progTimer = setInterval(() => {
+    cur = Math.min(cur + step, to);
+    document.getElementById('prog-fill').style.width = cur + '%';
+    document.getElementById('prog-label').textContent = Math.round(cur) + '%';
+    if (cur >= to) { clearInterval(progTimer); progTimer = null; }
+  }, interval);
+}
+
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+/* ══ CODE STREAM ══ */
+const CODE_LINES = [
+  ['cm',   '<!-- DocForge AI Engine · gemini-2.5-flash -->'],
+  ['tag',  '<!DOCTYPE html>'],
+  ['tag',  '<html lang="en">'],
+  ['tag',  '<head>'],
+  ['attr', '  <meta charset="UTF-8">'],
+  ['str',  '  <title>Formatted Document</title>'],
+  ['tag',  '</head>'],
+  ['tag',  '<body>'],
+  ['cm',   '  <!-- Parsing raw text structure... -->'],
+  ['tag',  '  <div class="doc-cover">'],
+  ['str',  '    <span class="tag">ROADMAP</span>'],
+  ['attr', '    <h1 class="title">Building title...</h1>'],
+  ['tag',  '  </div>'],
+  ['cm',   '  <!-- AI returning structured JSON -->'],
+  ['tag',  '  <section>'],
+  ['attr', '    <h2>Week 1</h2>'],
+  ['tag',  '    <ul>'],
+  ['str',  '      <li>Arrays · Easy · 2 days</li>'],
+  ['str',  '      <li>Binary Search · Medium · 3 days</li>'],
+  ['tag',  '    </ul>'],
+  ['tag',  '  </section>'],
+  ['cm',   '  <!-- Auto-detected table structure -->'],
+  ['tag',  '  <table>'],
+  ['attr', '    <tr><th>Topic</th><th>Days</th></tr>'],
+  ['str',  '    <tr><td>Arrays</td><td>2</td></tr>'],
+  ['str',  '    <tr><td>DP</td><td>10</td></tr>'],
+  ['tag',  '  </table>'],
+  ['cm',   '  <!-- Applying theme styles -->'],
+  ['attr', '  <style>.title{font-size:34px;}</style>'],
+  ['cm',   '  <!-- Rendering callout blocks -->'],
+  ['tag',  '  <div class="callout">'],
+  ['str',  '    Important: practice 2 problems daily'],
+  ['tag',  '  </div>'],
+  ['cm',   '  <!-- Layout complete ✓ -->'],
+  ['tag',  '</body>'],
+  ['tag',  '</html>'],
+];
+
+function startStream() {
+  document.getElementById('code-lines').innerHTML = '';
+  lineIdx = 0;
+  nextLine();
+}
+
+function nextLine() {
+  if (lineIdx >= CODE_LINES.length) lineIdx = 8; // loop
+  const container = document.getElementById('code-lines');
+  const [type, text] = CODE_LINES[lineIdx++];
+
+  const row = document.createElement('div');
+  row.className = 'cline';
+  row.innerHTML = `<span class="ln">${lineIdx}</span><span class="lc ${type}">${esc(text)}</span>`;
+  container.appendChild(row);
+
+  // keep only last 9 lines
+  const all = container.querySelectorAll('.cline');
+  if (all.length > 9) {
+    const old = all[0];
+    old.style.transition = 'opacity 0.15s';
+    old.style.opacity = '0';
+    setTimeout(() => old.remove(), 150);
+  }
+
+  // blinking cursor on last line
+  container.querySelectorAll('.cursor').forEach(c => c.remove());
+  const cur = document.createElement('span');
+  cur.className = 'cursor';
+  row.appendChild(cur);
+
+  lineTimer = setTimeout(nextLine, 155 + Math.random() * 185);
+}
+
+function stopStream() {
+  if (lineTimer) { clearTimeout(lineTimer); lineTimer = null; }
+  document.querySelectorAll('.cursor').forEach(c => c.remove());
+}
+
+function esc(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+/* ══ ERROR HANDLING ══ */
+function showErr(title, msg) {
+  stopStream();
+  if (progTimer) { clearInterval(progTimer); progTimer = null; }
+  document.querySelector('.orb-wrap').style.opacity = '0.3';
+  document.getElementById('stream-wrap').style.display = 'none';
+  document.querySelector('.steps-row').style.display = 'none';
+  document.getElementById('load-status').textContent = '⚠ ' + title;
+  document.getElementById('load-status').style.color = '#ff9a9a';
+  document.getElementById('load-sub').textContent = '';
+  document.getElementById('err-title').textContent = title;
+  document.getElementById('err-msg').textContent = msg;
+  document.getElementById('err-panel').style.display = 'block';
+}
+
+function dismissErr() {
+  document.getElementById('loading-overlay').classList.remove('active');
+  resetOverlay();
+}
+
+function retryFormat() {
+  resetOverlay();
+  runFormat(lastText);
+}
+
+function resetOverlay() {
+  document.getElementById('err-panel').style.display = 'none';
+  document.querySelector('.orb-wrap').style.opacity = '1';
+  document.getElementById('stream-wrap').style.display = 'block';
+  document.querySelector('.steps-row').style.display = 'flex';
+  document.getElementById('load-status').style.color = '';
+  setProg(0, 'Initialising...', 'This usually takes 10–20 seconds');
+  setStep(-1);
+}
+
+/* ══ MAIN FLOW ══ */
+async function startFormat() {
+  const text = document.getElementById('raw-input').value.trim();
+  if (text.length < 20) return;
+  lastText = text;
+  document.getElementById('loading-overlay').classList.add('active');
+  resetOverlay();
+  await runFormat(text);
+}
+
+async function runFormat(text) {
+  setStep(0);
+  setProg(0, 'Reading your document...', 'Preparing Gemini request');
+  startStream();
+
+  await sleep(700);
+  setStep(1);
+  setProg(14, 'Sending to Gemini AI...', 'gemini-2.5-flash is analysing structure');
+  animProg(14, 64, 15000);
+
+  let parsed = null;
+  try {
+    parsed = await callGemini(text);
+  } catch (err) {
+    const m = err.message || 'Unknown error';
+    if (m.startsWith('AUTH_FAILED') || m.startsWith('BAD_REQUEST')) {
+      showErr('API Key Problem', '⚠ Your API key is invalid or expired.\n\nGet a fresh key from:\naistudio.google.com/apikey\n\nThen open index.html in VSCode and replace the API_KEY value.\n\nDetail: ' + m);
+    } else if (m.startsWith('RATE_LIMIT')) {
+      showErr('Rate Limit Hit', 'Too many requests. Wait 60 seconds and retry.\nGemini free tier: 15 req/min, 1M tokens/day.\nDetail: ' + m);
+    } else if (m.startsWith('TIMEOUT')) {
+      showErr('Request Timed Out', 'Gemini took too long (40s). Try with shorter text or check your connection. Retry.\nDetail: ' + m);
+    } else if (m.startsWith('NETWORK')) {
+      showErr('Network Error', 'Could not reach Gemini API. Check your internet connection.\nDetail: ' + m);
+    } else if (m.startsWith('SAFETY')) {
+      showErr('Content Blocked', 'Gemini safety filters blocked this content. Try different text.');
+    } else if (m.startsWith('EMPTY_RESPONSE') || m.startsWith('NO_JSON') || m.startsWith('JSON_INVALID') || m.startsWith('NO_SECTIONS')) {
+      showErr('Response Error', 'Gemini returned unexpected content. Retrying often fixes this.\nDetail: ' + m);
+    } else {
+      showErr('Processing Failed', m);
+    }
+    return;
+  }
+
+  if (progTimer) { clearInterval(progTimer); progTimer = null; }
+
+  setStep(2);
+  setProg(68, 'Building document structure...', 'Converting AI response to HTML');
+  await sleep(550);
+
+  setStep(3);
+  setProg(82, 'Applying theme & styles...', 'Formatting tables, headings, callouts');
+  buildPdfHtml(parsed);
+  await sleep(650);
+
+  setStep(4);
+  setProg(95, 'Rendering PDF layout...', 'Almost done!');
+  await sleep(450);
+
+  setProg(100, 'Complete! ✓', '');
+  stopStream();
+  await sleep(420);
+  showSuccess(parsed);
+}
+
+/* ══ GEMINI API ══ */
+async function callGemini(rawText) {
+  const prompt = `You are a professional document structure AI. Analyze the raw text below.
+
+CRITICAL INSTRUCTION: Your entire response must be ONE valid JSON object and nothing else.
+Do NOT write any text before or after the JSON.
+Do NOT use markdown code blocks or backticks.
+Start your response with { and end with }
+
+Required JSON format:
+{"title":"document title","subtitle":"subtitle or empty string","tag":"ROADMAP","sections":[{"heading":"Section Name","type":"list","items":["item1","item2"]},{"heading":"Section Name","type":"table","headers":["Col1","Col2"],"rows":[["a","b"],["c","d"]]},{"heading":"Section Name","type":"paragraph","content":"text here"},{"heading":"Section Name","type":"callout","content":"important note"}]}
+
+Rules:
+- type must be one of: paragraph, list, table, callout
+- Detect tables from raw text like "Topic Difficulty Days / Arrays Easy 2"  
+- Use callout for important notes/warnings/tips
+- Every section must have a heading
+- tag examples: ROADMAP, REPORT, NOTES, GUIDE, PLAN, STUDY
+
+Raw text to structure:
+${rawText}`;
+
+  const fetchPromise = fetch(ENDPOINT, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      contents: [{ parts: [{ text: prompt }] }],
+      generationConfig: { temperature: 0.1, maxOutputTokens: 4096 }
+    })
+  });
+
+  const timeoutPromise = new Promise((_, reject) =>
+    setTimeout(() => reject(new Error('TIMEOUT: Gemini did not respond in 40 seconds.')), 40000)
+  );
+
+  let res;
+  try {
+    res = await Promise.race([fetchPromise, timeoutPromise]);
+  } catch (e) {
+    if (e.message.startsWith('TIMEOUT')) throw e;
+    throw new Error('NETWORK: ' + (e.message || 'Could not reach Gemini API. Check internet connection.'));
+  }
+
+  // Read the full response body text first for debugging
+  let bodyText = '';
+  try { bodyText = await res.text(); } 
+  catch(e) { throw new Error('Could not read API response body: ' + e.message); }
+
+  if (!res.ok) {
+    // Try to extract a useful message from the body
+    let detail = 'HTTP ' + res.status;
+    try {
+      const j = JSON.parse(bodyText);
+      detail = j.error?.message || j.error?.status || detail;
+    } catch(_) {}
+
+    if (res.status === 400) throw new Error('BAD_REQUEST: ' + detail + ' — Make sure your API key is valid and the model name is correct.');
+    if (res.status === 401 || res.status === 403) throw new Error('AUTH_FAILED: ' + detail + ' — Your API key is invalid or expired. Get a new key from aistudio.google.com/apikey');
+    if (res.status === 429) throw new Error('RATE_LIMIT: ' + detail);
+    if (res.status === 503) throw new Error('SERVICE_UNAVAILABLE: Gemini is temporarily down. Retry in a moment.');
+    throw new Error('API_ERROR_' + res.status + ': ' + detail);
+  }
+
+  let data;
+  try { data = JSON.parse(bodyText); }
+  catch (e) { throw new Error('RESPONSE_PARSE: Could not parse API response as JSON. Raw: ' + bodyText.slice(0,200)); }
+
+  // Check finish reason
+  const reason = data.candidates?.[0]?.finishReason;
+  if (reason === 'SAFETY') throw new Error('SAFETY_BLOCK: Content blocked by Gemini safety filters. Try different text.');
+  if (reason === 'RECITATION') throw new Error('RECITATION: Content flagged. Try rephrasing your text.');
+  if (reason === 'MAX_TOKENS') {
+    // Still try to parse what we got — it might be complete enough
+    console.warn('Warning: Gemini hit max tokens, response may be truncated');
+  }
+
+  let raw = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+  if (!raw.trim()) {
+    // Log the full response for debugging
+    throw new Error('EMPTY_RESPONSE: Gemini returned empty text. Full response: ' + JSON.stringify(data).slice(0, 300));
+  }
+
+  // Strip any wrapping Gemini sometimes adds despite instructions
+  raw = raw.trim();
+  // Remove markdown code fences
+  raw = raw.replace(/^```json\s*/gi, '').replace(/^```\s*/gi, '');
+  raw = raw.replace(/\s*```$/gi, '');
+  raw = raw.trim();
+
+  // Find JSON boundaries - handle cases where Gemini adds text before/after
+  const firstBrace = raw.indexOf('{');
+  const lastBrace = raw.lastIndexOf('}');
+  
+  if (firstBrace === -1 || lastBrace === -1 || firstBrace >= lastBrace) {
+    throw new Error('NO_JSON: Gemini did not return a JSON object. It said: ' + raw.slice(0, 200));
+  }
+  
+  raw = raw.slice(firstBrace, lastBrace + 1);
+
+  let parsed;
+  try {
+    parsed = JSON.parse(raw);
+  } catch (e) {
+    // Try to fix common JSON issues: trailing commas, unquoted keys
+    try {
+      // Remove trailing commas before } or ]
+      const fixed = raw.replace(/,\s*([}\]])/g, '$1');
+      parsed = JSON.parse(fixed);
+    } catch(e2) {
+      throw new Error('JSON_INVALID: ' + e.message + '. Snippet: ' + raw.slice(0, 200));
+    }
+  }
+
+  if (!parsed || typeof parsed !== 'object') throw new Error('INVALID_STRUCTURE: Response is not an object.');
+  
+  // Be flexible - sections might be missing entirely
+  if (!parsed.sections) parsed.sections = [];
+  if (!Array.isArray(parsed.sections)) {
+    // Sometimes it comes as an object with numeric keys
+    parsed.sections = Object.values(parsed.sections).filter(Boolean);
+  }
+  
+  if (parsed.sections.length === 0) {
+    throw new Error('NO_SECTIONS: AI returned 0 sections. The document may be too short or unusual. Try adding more content.');
+  }
+
+  // Sanitise every section defensively
+  parsed.sections = parsed.sections
+    .filter(s => s && typeof s === 'object')
+    .map(s => ({
+      heading: String(s.heading || s.title || 'Section'),
+      type: ['paragraph','list','table','callout'].includes(s.type) ? s.type : 'paragraph',
+      content: String(s.content || s.text || ''),
+      items:   Array.isArray(s.items)   ? s.items.map(String) : [],
+      headers: Array.isArray(s.headers) ? s.headers.map(String) : [],
+      rows:    Array.isArray(s.rows)
+        ? s.rows.map(r => Array.isArray(r) ? r.map(String) : [String(r)])
+        : []
+    }));
+
+  return parsed;
+}
+
+/* ══ BUILD PDF HTML ══ */
+function buildPdfHtml(doc) {
+  docData = doc;
+  const theme  = document.getElementById('theme-sel').value;
+  const date   = new Date().toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'});
+  const nsec   = (doc.sections || []).length;
+
+  const themes = {
+    elegant: `
+      .t{font-family:'Syne',sans-serif;} h1{font-family:'Syne',sans-serif;color:#0a0a0f;}
+      h2{font-family:'Syne',sans-serif;} th{background:#1a1714;color:#fff;}
+      .tag-el{color:#7c6af7;} .callout{background:#f8f5ff;border-color:#7c6af7;}
+      li::marker{color:#7c6af7;}`,
+    corporate: `
+      .t{font-family:Arial,sans-serif;} h1{font-family:Arial,sans-serif;font-size:30px;color:#0d1b2a;}
+      h2{font-family:Arial,sans-serif;color:#0d1b2a;border-color:#c8d8e8;}
+      th{background:#0d3b72;color:#fff;} .tag-el{color:#0d3b72;}
+      .callout{background:#eef4ff;border-color:#0d3b72;} li::marker{color:#0d3b72;}`,
+    minimal: `
+      h1{font-family:Georgia,serif;font-size:30px;font-weight:normal;color:#111;}
+      h2{font-family:Georgia,serif;font-weight:normal;border-bottom:2px solid #111;color:#111;}
+      th{background:#333;} .tag-el{color:#888;letter-spacing:0.2em;}
+      .callout{background:#f7f7f7;border-color:#333;} li::marker{color:#555;}`,
+    warm: `
+      .t{color:#2d1b0e;} h1{font-family:'Syne',sans-serif;color:#2d1b0e;}
+      h2{font-family:'Syne',sans-serif;color:#5a3010;border-color:#ddc9a8;}
+      th{background:#5a3010;color:#fffdf8;} .tag-el{color:#c8842a;}
+      .callout{background:#fff8ee;border-color:#c8842a;} li::marker{color:#c8842a;}`
+  };
+
+  let sHTML = '';
+  for (const s of (doc.sections || [])) {
+    sHTML += `<div class="sec">`;
+    if (s.heading) sHTML += `<h2>${esc(s.heading)}</h2>`;
+    if (s.type === 'paragraph') {
+      sHTML += `<p>${esc(s.content)}</p>`;
+    } else if (s.type === 'list' && s.items.length) {
+      sHTML += `<ul>` + s.items.map(i => `<li>${esc(i)}</li>`).join('') + `</ul>`;
+    } else if (s.type === 'table' && s.rows.length) {
+      sHTML += `<div class="tbl-wrap"><table>`;
+      if (s.headers.length)
+        sHTML += `<thead><tr>` + s.headers.map(h => `<th>${esc(h)}</th>`).join('') + `</tr></thead>`;
+      sHTML += `<tbody>` + s.rows.map(r => `<tr>` + r.map(c => `<td>${esc(c)}</td>`).join('') + `</tr>`).join('') + `</tbody>`;
+      sHTML += `</table></div>`;
+    } else if (s.type === 'callout') {
+      sHTML += `<div class="callout">${esc(s.content)}</div>`;
+    }
+    sHTML += `</div>`;
+  }
+
+  const css = `
+    *{box-sizing:border-box;margin:0;padding:0;}
+    .t{font-family:'Lora',Georgia,serif;color:#1a1714;background:#fff;padding:52px 60px;font-size:14px;line-height:1.85;}
+    .cover{border-bottom:2px solid #e8e0d0;padding-bottom:28px;margin-bottom:32px;}
+    .tag-el{font-size:10px;letter-spacing:0.18em;text-transform:uppercase;color:#7c6af7;font-family:'Syne',sans-serif;font-weight:600;margin-bottom:10px;}
+    h1{font-size:34px;font-weight:700;line-height:1.15;letter-spacing:-0.5px;color:#0a0a0f;margin-bottom:9px;font-family:'Syne',sans-serif;}
+    .sub{font-size:15px;color:#6e6a82;font-style:italic;margin-bottom:14px;}
+    .meta{font-size:11px;color:#9e9bb5;font-family:'Syne',sans-serif;display:flex;gap:20px;flex-wrap:wrap;}
+    h2{font-family:'Syne',sans-serif;font-size:18px;font-weight:700;color:#1a1714;margin:28px 0 11px;padding-bottom:7px;border-bottom:1px solid #e8e0d0;letter-spacing:-0.3px;}
+    p{font-size:14px;line-height:1.9;color:#2d2a3a;margin-bottom:11px;}
+    ul{padding-left:20px;margin-bottom:13px;}
+    li{font-size:14px;line-height:1.85;color:#2d2a3a;margin-bottom:4px;}
+    li::marker{color:#7c6af7;}
+    .tbl-wrap{margin:14px 0 18px;border-radius:7px;overflow:hidden;border:1px solid #e0d8cc;}
+    table{width:100%;border-collapse:collapse;font-size:13px;font-family:'Syne',sans-serif;}
+    th{background:#1a1714;color:#faf8f4;padding:9px 14px;text-align:left;font-weight:600;font-size:12px;letter-spacing:0.04em;}
+    td{padding:9px 14px;color:#2d2a3a;border-bottom:1px solid #e8e0d0;}
+    tr:last-child td{border-bottom:none;}
+    tr:nth-child(even) td{background:#faf8f4;}
+    .callout{background:#f8f5ff;border-left:3px solid #7c6af7;padding:13px 16px;border-radius:0 7px 7px 0;margin:13px 0;font-style:italic;color:#3d3a52;font-size:14px;}
+    .sec{margin-bottom:4px;}
+    ${themes[theme] || ''}
+  `;
+
+  const html = `
+    <div class="t">
+      <div class="cover">
+        <div class="tag-el">${esc(doc.tag || 'DOCUMENT')}</div>
+        <h1>${esc(doc.title || 'Untitled Document')}</h1>
+        ${doc.subtitle ? `<div class="sub">${esc(doc.subtitle)}</div>` : ''}
+        <div class="meta">
+          <span>📅 ${date}</span>
+          <span>📄 ${nsec} section${nsec!==1?'s':''}</span>
+          <span>🤖 DocForge AI</span>
+        </div>
+      </div>
+      ${sHTML}
+    </div>`;
+
+  const wrap = document.getElementById('pdf-source');
+  wrap.innerHTML = '';
+  const styleEl = document.createElement('style');
+  styleEl.textContent = css;
+  wrap.appendChild(styleEl);
+  const content = document.createElement('div');
+  content.innerHTML = html;
+  wrap.appendChild(content);
+}
+
+/* ══ SUCCESS ══ */
+function showSuccess(doc) {
+  document.getElementById('loading-overlay').classList.remove('active');
+  document.getElementById('success-overlay').classList.add('active');
+  document.getElementById('pm-tag').textContent = doc.tag || 'DOCUMENT';
+  document.getElementById('pm-title').textContent = doc.title || 'Your Document';
+  const n = (doc.sections||[]).length;
+  document.getElementById('pm-meta').textContent = `${n} section${n!==1?'s':''} · ${new Date().toLocaleDateString()}`;
+  document.getElementById('succ-sub').textContent =
+    `"${doc.title || 'Your Document'}" is beautifully structured with ${n} section${n!==1?'s':''}.`;
+  fireConfetti();
+}
+
+/* ══ DOWNLOAD PDF ══ */
+async function downloadPDF() {
+  const btn = document.getElementById('dl-btn');
+  btn.innerHTML = '⏳ Generating PDF...';
+  btn.disabled = true;
+
+  const src = document.getElementById('pdf-source');
+  if (!src || !src.children.length) {
+    alert('Document not ready — please format again.');
+    btn.innerHTML = '<span>⬇</span> Download PDF';
+    btn.disabled = false;
+    return;
+  }
+
+  // Clone to a visible off-screen element for html2pdf
+  const clone = src.cloneNode(true);
+  Object.assign(clone.style, {
+    position:'fixed', left:'-9999px', top:'0',
+    width:'794px', background:'#fff', zIndex:'-1'
+  });
+  document.body.appendChild(clone);
+
+  const title = (docData?.title || 'document')
+    .replace(/[^a-z0-9\s]/gi,'').replace(/\s+/g,'-').toLowerCase().slice(0,60) || 'docforge-document';
+
+  try {
+    await html2pdf().set({
+      margin: 0,
+      filename: title + '.pdf',
+      image: { type: 'jpeg', quality: 0.97 },
+      html2canvas: { scale: 2, useCORS: true, logging: false, backgroundColor: '#ffffff', windowWidth: 794 },
+      jsPDF: { unit: 'pt', format: 'a4', orientation: 'portrait' }
+    }).from(clone).save();
+  } catch (e) {
+    alert('PDF generation error: ' + e.message);
+  }
+
+  document.body.removeChild(clone);
+  btn.innerHTML = '<span>⬇</span> Download PDF';
+  btn.disabled = false;
+}
+
+/* ══ CONFETTI ══ */
+function fireConfetti() {
+  const cols = ['#7c6af7','#3ecf8e','#f5a623','#a594ff','#ff8fa3','#c4b8ff','#7ec8e3'];
+  for (let i = 0; i < 65; i++) {
+    setTimeout(() => {
+      const el = document.createElement('div');
+      el.className = 'confetto';
+      el.style.cssText = `left:${Math.random()*100}vw;top:-10px;
+        background:${cols[Math.floor(Math.random()*cols.length)]};
+        width:${6+Math.random()*8}px;height:${6+Math.random()*8}px;
+        border-radius:${Math.random()>.5?'50%':'2px'};
+        animation-duration:${2.5+Math.random()*2.5}s;
+        animation-delay:${Math.random()*.5}s;`;
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 6000);
+    }, i * 22);
+  }
+}
+
+/* ══ RESTART ══ */
+function restart() {
+  document.getElementById('success-overlay').classList.remove('active');
+  document.getElementById('raw-input').value = '';
+  onInput();
+  docData = null; lastText = '';
+  document.getElementById('pdf-source').innerHTML = '';
+  resetOverlay();
+}
+</script>
+</body>
+</html>
